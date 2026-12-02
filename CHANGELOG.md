@@ -4,6 +4,15 @@ All notable changes to PearUI are listed here. The format follows [Keep a Change
 
 ## [Unreleased]
 
+## [1.6.5] - 2026-12-03
+
+### Changed
+- **PearUI now runs on .NET 10** (it was .NET 8). Building from source needs the .NET 10 SDK; the installer and `install.ps1` fetch the matching runtime.
+- **Restarting PearUI no longer goes through `cmd.exe`.** *Why:* the old restart ran `cmd /c ping … & start …`, a pattern antivirus programs often take for malware, and Windows Defender flagged PearUI as `Trojan:Win32/Wacatac.B!ml` because of it. *What changed:* PearUI starts the new copy directly, and that copy waits for the old one to let go of the single-instance lock.
+
+### Fixed
+- **Settings, About This PC and Activity Monitor no longer seem to vanish.** *Why:* with the Windows taskbar hidden, these windows were not in the Dock, Alt+Tab or Mission Control, so once another app came in front there was nothing to bring them back with. *What changed:* they now count as apps and appear in all three. They also have a minimize button now (still not resizable), because Stage Manager only takes windows that can be minimized.
+
 ## [1.6.4] - 2026-12-02
 
 ### Added
