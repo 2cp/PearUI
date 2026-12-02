@@ -55,6 +55,7 @@ internal sealed class AboutThisPcWindow : OverlayWindow
         Topmost = false;        // an ordinary window, not an overlay
         ShowInTaskbar = true;   // so it can be minimized and found again
         ToolWindow = false;
+        OwnAppWindow.Track(this, "About This PC");   // so it can be found again from the Dock and Alt+Tab
         Width = 900;
         Height = 580;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;

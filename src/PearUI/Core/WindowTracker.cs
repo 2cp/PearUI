@@ -238,16 +238,16 @@ public sealed class WindowTracker : IDisposable
     }
 
     // PearUI's own windows are not apps of the list (menus and popups must not count), except the ones that say they are: Finder.
-    private readonly ConcurrentDictionary<IntPtr, string> _ownApps = new();   // window -> the program it stands for
+    private readonly ConcurrentDictionary<IntPtr, (string Exe, string Name)> _ownApps = new();   // window -> the program and name it stands for
 
     /// <summary>
     /// Makes one of PearUI's own windows count as an app, standing for <paramref name="exePath"/> (Finder stands for File Explorer, so it
     /// shows as running on that Dock icon, in the Alt+Tab switcher and in Mission Control, and can be switched back to).
     /// </summary>
-    public void RegisterOwnWindow(IntPtr hwnd, string exePath)
+    public void RegisterOwnWindow(IntPtr hwnd, string exePath, string name = "Finder")
     {
         if (hwnd == IntPtr.Zero || string.IsNullOrEmpty(exePath)) return;
-        _ownApps[hwnd] = exePath;
+        _ownApps[hwnd] = (exePath, name);
         QueueRefresh();
     }
 
@@ -271,7 +271,7 @@ public sealed class WindowTracker : IDisposable
     private RunningApp Describe(IntPtr hwnd, uint pid)
     {
         if (pid == _ownPid && _ownApps.TryGetValue(hwnd, out var own))
-            return new RunningApp { Key = own.ToLowerInvariant(), ExePath = own, Name = "Finder" };
+            return new RunningApp { Key = own.Exe.ToLowerInvariant(), ExePath = own.Exe, Name = own.Name };
 
         string exe = Win32.GetProcessPath(pid);
         string aumid = WindowProps.GetAppUserModelId(hwnd);

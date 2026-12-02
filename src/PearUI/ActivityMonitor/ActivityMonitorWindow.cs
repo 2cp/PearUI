@@ -173,6 +173,7 @@ internal sealed class ActivityMonitorWindow : OverlayWindow
         Topmost = false;
         ShowInTaskbar = true;
         ToolWindow = false;
+        OwnAppWindow.Track(this, "Activity Monitor");   // so it can be found again from the Dock and Alt+Tab
         Width = 1060;
         Height = 640;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;

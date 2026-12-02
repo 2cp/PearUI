@@ -40,6 +40,7 @@ public partial class SettingsWindow : Shell.OverlayWindow
         Topmost = false;          // an ordinary window, not an overlay
         ShowInTaskbar = true;
         ToolWindow = false;
+        Shell.OwnAppWindow.Track(this, "PearUI Settings");   // so it can be found again from the Dock and Alt+Tab
         FallbackCornerRadius = 12;
         Shell.GlassChrome.AddCaptionButtons(CaptionButtons, this);
         Shell.GlassChrome.EnableDrag(this, TopBar);
