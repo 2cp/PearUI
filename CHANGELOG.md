@@ -4,13 +4,20 @@ All notable changes to PearUI are listed here. The format follows [Keep a Change
 
 ## [Unreleased]
 
+## [1.6.4] - 2026-12-02
+
 ### Added
+- **Hebrew (עברית)** is now a built-in language, bringing PearUI to 17 languages. Choose it in Settings → General or onboarding; "System" picks it on a Hebrew Windows. Text is laid out right to left, and the Settings pages and Finder (sidebar, icon grid and path bar) are mirrored. Texts added after this release's Hebrew table, such as the Shelf, widgets and clipboard filters, stay in English for now. Thanks to Netanel Harris (@NetanelHarris). (#39, #40)
 - **Clipboard history filters, and copied images if you want them.** Filter the history by All, Text, Links or Images. Settings → Menu Bar has "Keep copied images", off by default because screenshots can be private: when it's on, images copied without any text (up to 8 megapixels, the 30 most recent unpinned ones) are kept encrypted for your Windows account on this PC. Turning it off stops saving new images; saved ones stay until you delete them or clear the history.
 - **The Shelf**, a place to hold files while you gather them. Drop files on it (or on the thin tab at the right edge of the screen), switch apps, then drag them all out together. It keeps links only, so nothing is copied or moved, and it remembers them between restarts. Open it from a hot corner or a keyboard shortcut ("Show or hide the Shelf"); it works fully from the keyboard (`Ctrl` + `V` adds copied files, `Enter` opens, `Delete` removes, `Esc` hides). Turn it on in Settings → Desktop & Stage. Like clipboard history, its saved list is never overwritten when it can't be read.
 - **Desktop widgets:** Clock, Calendar, Battery and System Stats, each in a small or medium size. They sit behind your windows, never take the keyboard focus, and pause while the PC is locked or a full-screen app is in front. Add and resize them in Settings → Desktop & Stage, drag one to move it, or right-click it for its size. A keyboard shortcut ("Show or hide widgets") can turn them all on or off.
-- The new text is translated into all 15 languages (unreviewed by native speakers, like the earlier ones).
+- The new text is translated into the 15 languages that existed before Hebrew (unreviewed by native speakers, like the earlier ones).
+
+### Changed
+- **Vietnamese translations updated** for 1.6.2 and 1.6.3, including the new Sound output list and the Hot Corner shortcut message, and more of About This PC (its tabs and hardware labels) is now translated. Thanks to Khánh Đăng Đỗ Trần (@0908-kd). (#47)
 
 ### Fixed
+- **About This PC no longer breaks on Vietnamese and other languages that write a decimal comma.** *Why:* the Wi-Fi icon's shape was written with the language's own number format, so a comma in the numbers made the shape unreadable and the Overview and Network tabs failed. *What changed:* it is always written the same way. Thanks to Khánh Đăng Đỗ Trần (@0908-kd). (#47)
 - **Clipboard history is never wiped by a file PearUI couldn't read.** If the saved history can't be read when PearUI starts (the file is locked or damaged, for example), PearUI now leaves it untouched for that session and tries again at the next start. It used to save an empty history over it.
 - **Events from calendar links show their real length.** They used to end the moment they started, so an event lasting several days showed only on its first day.
 
