@@ -15,7 +15,7 @@ For anything big (a new feature, a large refactor), please open an issue to talk
 
 ## Build and run
 
-You need Windows 10 or 11 and the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0).
+You need Windows 10 or 11 and the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
 
 ```powershell
 git clone https://github.com/guruswarupa/PearUI.git
@@ -26,8 +26,8 @@ dotnet build src\PearUI\PearUI.csproj
 Run the build output directly:
 
 ```powershell
-src\PearUI\bin\Debug\net8.0-windows10.0.22621.0\PearUI.exe           # start (start it again to open Settings)
-src\PearUI\bin\Debug\net8.0-windows10.0.22621.0\PearUI.exe --quit    # stop the running copy cleanly
+src\PearUI\bin\Debug\net10.0-windows10.0.22621.0\PearUI.exe           # start (start it again to open Settings)
+src\PearUI\bin\Debug\net10.0-windows10.0.22621.0\PearUI.exe --quit    # stop the running copy cleanly
 ```
 
 Only one copy of PearUI runs at a time, so quit an installed copy first. Closing PearUI (tray icon → Quit, or `--quit`) brings back the Windows taskbar. If a debug session crashes, run `PearUI.exe --restore-taskbar`.
@@ -65,7 +65,7 @@ src/PearUI/
 
 ### Code style
 
-- C# 12 / .NET 8, nullable-friendly, 4-space indents, file-scoped namespaces.
+- C# 14 / .NET 10, nullable-friendly, 4-space indents, file-scoped namespaces.
 - Match the style of the file you're editing. Keep methods short and names descriptive.
 - Comments explain *why*, not *what*. Leave out commented-out code and debug logging.
 - Anything that touches the user's system (registry, services, files outside PearUI's folders) must be opt-in and reversible, and must be restored on uninstall or quit.

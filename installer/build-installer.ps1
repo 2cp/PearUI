@@ -1,6 +1,6 @@
 # Builds the PearUI installer: dist\PearUI-Setup-<version>.exe
 #
-# Needs: .NET 8 SDK and Inno Setup 6 (winget install JRSoftware.InnoSetup). The GitHub release workflow runs this.
+# Needs: .NET 10 SDK and Inno Setup 6 (winget install JRSoftware.InnoSetup). The GitHub release workflow runs this.
 #
 #   powershell -ExecutionPolicy Bypass -File installer\build-installer.ps1 [-Version 1.0.0]
 #

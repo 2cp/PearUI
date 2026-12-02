@@ -1,4 +1,4 @@
-# PearUI developer install: builds PearUI from source (needs the .NET 8 SDK) and installs it for this user.
+# PearUI developer install: builds PearUI from source (needs the .NET 10 SDK) and installs it for this user.
 # End users get PearUI from the installer on the GitHub Releases page instead (see installer\build-installer.ps1).
 #
 # Installs to %LOCALAPPDATA%\PearUI\app, adds a Start Menu shortcut, then runs installer\configure.ps1 for the

@@ -4,7 +4,7 @@
        this project compiles the plain-C# files it tests straight from src (see the Linked items). A file listed here
        must stay free of WPF, WinForms, P/Invoke and SettingsStore, which keeps that logic easy to test. -->
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <Nullable>disable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <IsPackable>false</IsPackable>
