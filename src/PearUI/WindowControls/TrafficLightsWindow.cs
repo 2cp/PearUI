@@ -19,7 +19,8 @@ namespace PearUI.WindowControls;
 public sealed class TrafficLightsWindow : OverlayWindow
 {
     private const double Dot = 14, Gap = 9, PadX = 12, BarH = 32;
-    private static readonly double W = PadX + Dot * 3 + Gap * 2 + 8;
+    // Each button carries a trailing Gap margin (3 of them), so the strip must be wide enough for all three or the last dot is clipped.
+    private static readonly double W = PadX + (Dot + Gap) * 3 + 4;
 
     private IntPtr _target;
     private readonly List<(Ellipse Circle, Path Glyph, Color Base)> _buttons = new();
@@ -215,7 +216,13 @@ public sealed class TrafficLightsWindow : OverlayWindow
         int w = (int)Math.Ceiling(W * s);
         // "Right" puts the buttons where the Windows buttons were, so they never cover app content.
         int x = _layout == Layout.Right ? r.Right - w - (int)(4 * s) : r.Left + 1;
-        PlacePx(x, Math.Max(r.Top, y), w, (int)Math.Ceiling(BarH * s));
+        int h = (int)Math.Ceiling(BarH * s);
+        y = Math.Max(r.Top, y);
+        // Keep the dots on the screen: a window dragged partly off an edge must not carry them away with it.
+        var mon = Win32.GetMonitorInfoFor(_target).rcMonitor;
+        x = Math.Max(mon.Left, Math.Min(x, mon.Right - w));
+        y = Math.Max(mon.Top, Math.Min(y, mon.Bottom - h));
+        PlacePx(x, y, w, h);
     }
 
     private static bool HasCaption(IntPtr hwnd)
