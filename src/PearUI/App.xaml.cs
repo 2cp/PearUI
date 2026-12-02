@@ -109,6 +109,11 @@ public partial class App : Application
         bool quitRequested = e.Args.Any(a => a.Equals("--quit", StringComparison.OrdinalIgnoreCase));
 
         _mutex = new Mutex(true, MutexName, out bool first);
+        if (!first && e.Args.Any(a => a.Equals("--restarted", StringComparison.OrdinalIgnoreCase)))
+        {
+            // Relaunched by the previous copy, which is still shutting down: wait for its lock.
+            try { first = _mutex.WaitOne(10000); } catch (AbandonedMutexException) { first = true; }
+        }
         if (!first)
         {
             // Another instance is running: forward the request and exit.
@@ -642,9 +647,9 @@ public partial class App : Application
             // Started through the .NET host (dotnet PearUI.dll): start it the same way.
             string args = System.IO.Path.GetFileNameWithoutExtension(exe).Equals("dotnet", StringComparison.OrdinalIgnoreCase)
                 ? "\"" + typeof(App).Assembly.Location + "\" " : "";
-            // A little helper waits a couple of seconds, so this copy has let go of its single-instance lock first.
-            var psi = new System.Diagnostics.ProcessStartInfo("cmd.exe", $"/c ping 127.0.0.1 -n 3 >nul & start \"\" \"{exe}\" {args}")
-            { CreateNoWindow = true, UseShellExecute = false, WorkingDirectory = AppContext.BaseDirectory };
+            // The new copy starts right away and waits for this one to let go of the single-instance lock (--restarted).
+            var psi = new System.Diagnostics.ProcessStartInfo(exe, args + "--restarted")
+            { UseShellExecute = false, WorkingDirectory = AppContext.BaseDirectory };
             System.Diagnostics.Process.Start(psi);
         }
         catch { return; }   // could not set up the restart: stay running
