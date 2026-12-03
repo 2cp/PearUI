@@ -846,6 +846,9 @@ public partial class DockWindow : OverlayWindow
     {
         string target = it.Pin?.Target ?? it.LaunchTarget ?? it.Running?.IconSource;
         if (target == null) return;
+        // An app that closed to the tray is still running with no window to show: click its tray icon instead of starting it again.
+        string exe = it.Pin?.ExePath ?? AppCatalog.ResolveAppsFolderPath(target);
+        if (exe != null && TrayActivator.TryRestore(exe)) { Bounce(it); return; }
         Launch.Open(target);
         Bounce(it);
     }

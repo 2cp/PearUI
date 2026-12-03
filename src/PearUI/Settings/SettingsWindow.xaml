@@ -162,7 +162,7 @@
                             <TextBlock Style="{StaticResource Hint}" Text="Wiggle the mouse back and forth quickly and the pointer grows so it is easy to spot."/>
                             <Separator/>
                             <CheckBox x:Name="HideTaskbar" Content="Hide the Windows taskbar while PearUI is running"/>
-                            <TextBlock Style="{StaticResource Hint}" Text="The taskbar comes back automatically when you quit PearUI. The Start menu still opens with the Windows key."/>
+                            <TextBlock Style="{StaticResource Hint}" Text="The taskbar comes back automatically when you quit PearUI. The Start menu still opens with the Windows key. Apps that hide to the tray when you close them have no tray icon to click while the taskbar is hidden: open them from the Dock or from Background apps in the menu bar, and Quit from the Dock's right-click menu."/>
                         </StackPanel>
                     </Border>
 
