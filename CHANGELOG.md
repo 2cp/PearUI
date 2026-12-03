@@ -5,7 +5,7 @@ All notable changes to PearUI are listed here. The format follows [Keep a Change
 ## [Unreleased]
 
 ### Changed
-- **Notification banners look like current macOS (Sonoma).** The banner has rounder corners (20 instead of 12), a translucent material, a smaller icon, two lines of text at most and no time on the card, and it is a little narrower. Settings → Menu Bar has "Modern banner style" to go back to the older look (`NotificationStyle`: `Sonoma` or `BigSur`). *Note:* Windows' own blur can only round a window's corners a little, so the modern banner is drawn by PearUI and is translucent, not blurred. Suggested by @FlozeIII (#50).
+- **Notification banners look like current macOS (Sonoma).** The banner has rounder corners (20 instead of 12), a frosted material, a smaller icon, two lines of text at most and no time on the card, and it is a little narrower. Settings → Menu Bar has "Modern banner style" to go back to the older look (`NotificationStyle`: `Sonoma` or `BigSur`). *Note:* Windows' own blur can only round a window's corners a little, so the modern banner is drawn by PearUI: it shows your wallpaper blurred behind it under a light tint (windows open behind it do not show through). Suggested by @FlozeIII (#50).
 
 ### Added
 - **A corner radius for the Dock.** Settings → Dock has a new "Corner radius" slider (0 to 50), a "Capsule" button for a pill-shaped Dock that stays round at any icon size, and "Default" to go back to the usual look. *Why:* the plate had one fixed radius, so a tall Dock looked like a rounded rectangle. *Note:* Windows only rounds the blur behind the Dock a little, so choosing a radius draws the Dock without the blur behind it (the same look at every value); Default keeps the blur. Suggested by @FlozeIII (#49).

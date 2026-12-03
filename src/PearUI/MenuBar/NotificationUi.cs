@@ -151,6 +151,18 @@ internal static class NotificationBanners
         public double HeightPx;
         public double BaseLeft;   // where it rests (DIPs)
 
+        private ImageBrush _blur;
+
+        /// <summary>Shows the part of the blurred wallpaper that is behind the banner, so the frosted fill moves with the card.</summary>
+        public void UpdateBlur()
+        {
+            if (_blur == null || ActualWidth <= 0 || ActualHeight <= 0) return;
+            var screen = Forms.Screen.PrimaryScreen;
+            double dpi = VisualTreeHelper.GetDpi(this).DpiScaleX;
+            double mw = screen.Bounds.Width, mh = screen.Bounds.Height;
+            _blur.Viewbox = new Rect((Left * dpi - screen.Bounds.Left) / mw, (Top * dpi - screen.Bounds.Top) / mh, ActualWidth * dpi / mw, ActualHeight * dpi / mh);
+        }
+
         private static bool Modern => !string.Equals(SettingsStore.Current.NotificationStyle, "BigSur", StringComparison.OrdinalIgnoreCase);
 
         public Banner(NotificationItem n, Action<Banner, bool> done, Action<Banner, double, bool> swipe)
@@ -168,21 +180,44 @@ internal static class NotificationBanners
             if (Modern)
             {
                 bool dark = PearUI.Themes.ThemeManager.IsDark;
-                // Translucent material (the desktop shows faintly through) with a hairline edge.
-                var fill = new LinearGradientBrush(
-                    dark ? Color.FromArgb(0xD2, 0x34, 0x34, 0x3A) : Color.FromArgb(0xD8, 0xFB, 0xFB, 0xFD),
-                    dark ? Color.FromArgb(0xCC, 0x26, 0x26, 0x2B) : Color.FromArgb(0xD0, 0xEE, 0xEE, 0xF2),
-                    new Point(0.5, 0), new Point(0.5, 1));
-                fill.Freeze();
+                // Frosted material: the wallpaper, blurred by PearUI (Windows' own blur cannot have corners this round), under the same
+                // tint Finder's sidebar has. If the wallpaper can't be read, a plain translucent gradient is used instead.
+                var screen = Forms.Screen.PrimaryScreen;
+                var blurred = WallpaperBlur.ForMonitor(screen.Bounds.Width, screen.Bounds.Height);
+                Brush fill;
+                if (blurred != null)
+                {
+                    _blur = new ImageBrush(blurred) { Stretch = Stretch.Fill, ViewboxUnits = BrushMappingMode.RelativeToBoundingBox };
+                    fill = _blur;
+                }
+                else
+                {
+                    var g = new LinearGradientBrush(
+                        dark ? Color.FromArgb(0xD2, 0x34, 0x34, 0x3A) : Color.FromArgb(0xD8, 0xFB, 0xFB, 0xFD),
+                        dark ? Color.FromArgb(0xCC, 0x26, 0x26, 0x2B) : Color.FromArgb(0xD0, 0xEE, 0xEE, 0xF2),
+                        new Point(0.5, 0), new Point(0.5, 1));
+                    g.Freeze();
+                    fill = g;
+                }
+                var tint = new Border
+                {
+                    CornerRadius = new CornerRadius(19),
+                    Background = _blur == null ? Brushes.Transparent : new SolidColorBrush(dark ? Color.FromArgb(0x82, 0x1C, 0x1C, 0x20) : Color.FromArgb(0xA6, 0xF7, 0xF7, 0xF9)),
+                };
+                var layers = new Grid { Margin = new Thickness(0) };
+                layers.Children.Add(tint);
+                layers.Children.Add(new Border { Padding = new Thickness(6), Child = card });
                 Content = new Border
                 {
                     CornerRadius = new CornerRadius(20),
-                    Padding = new Thickness(6),
                     Background = fill,
                     BorderThickness = new Thickness(1),
                     BorderBrush = new SolidColorBrush(dark ? Color.FromArgb(0x26, 0xFF, 0xFF, 0xFF) : Color.FromArgb(0x22, 0x00, 0x00, 0x00)),
-                    Child = card,
+                    Child = layers,
                 };
+                LocationChanged += (_, _) => UpdateBlur();
+                SizeChanged += (_, _) => UpdateBlur();
+                Loaded += (_, _) => UpdateBlur();
             }
             else Content = new Border { Padding = new Thickness(4), Child = card };
             MouseEnter += (_, _) => Hovered = true;
