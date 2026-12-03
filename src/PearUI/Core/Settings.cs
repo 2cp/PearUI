@@ -80,6 +80,8 @@ public class AppSettings
     /// <summary>More menu bar items (each can be switched off).</summary>
     public bool MenuBarShowBrightness { get; set; } = true;
     public bool MenuBarShowDisks { get; set; } = true;
+    /// <summary>A chip with the current input method (中 / 英 / EN…) in the status items; click it to switch an IME between its native mode and letters.</summary>
+    public bool MenuBarShowInputSource { get; set; }
     public List<string> MenuBarOrder { get; set; } = new();
     public List<string> MenuBarHidden { get; set; } = new();
     public bool MenuBarShowNotifications { get; set; } = true;

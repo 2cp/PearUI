@@ -349,6 +349,9 @@ public partial class MenuBarWindow : OverlayWindow
         NotificationsButton.Visibility = s.MenuBarShowNotifications ? Visibility.Visible : Visibility.Collapsed;
         NotificationsGlyph.Text = SystemStatus.GetDoNotDisturb() ? "\uE7ED" : "\uEA8F";   // a bell, crossed out while Do Not Disturb is on
         DisksButton.Visibility = s.MenuBarShowDisks ? Visibility.Visible : Visibility.Collapsed;
+        InputButton.Visibility = s.MenuBarShowInputSource ? Visibility.Visible : Visibility.Collapsed;
+        if (s.MenuBarShowInputSource) { if (!_inputTimer.IsEnabled) { _inputTimer.Start(); RefreshInputSource(); } }
+        else _inputTimer.Stop();
         if (_brightnessSupported == null) _brightnessSupported = await Task.Run(() => SystemStatus.GetBrightness() != null);
         BrightnessButton.Visibility = s.MenuBarShowBrightness && _brightnessSupported == true ? Visibility.Visible : Visibility.Collapsed;
         UpdatePrivacy(s);
@@ -483,6 +486,47 @@ public partial class MenuBarWindow : OverlayWindow
     private void Volume_Click(object sender, RoutedEventArgs e) => ToggleBarPopup(VolumeButton, () => new VolumePopup());
     private void Mic_Click(object sender, RoutedEventArgs e) => ToggleBarPopup(MicButton, () => new PrivacyPopup("microphone"));
     private void Camera_Click(object sender, RoutedEventArgs e) => ToggleBarPopup(CameraButton, () => new PrivacyPopup("webcam"));
+    // ---------- input method chip (中 / 英 / EN…) ----------
+    private readonly DispatcherTimer _inputTimer = new() { Interval = TimeSpan.FromMilliseconds(500) };
+    private IntPtr _inputTarget;      // the window in front that is not PearUI's own (a click on the menu bar must not make the chip read PearUI)
+    private bool _inputCanSwitch;
+    private bool _inputBusy;
+    private bool _inputTimerHooked;
+
+    private void RefreshInputSource()
+    {
+        if (!_inputTimerHooked) { _inputTimerHooked = true; _inputTimer.Tick += (_, _) => RefreshInputSource(); }
+        if (InputButton.Visibility != Visibility.Visible || _inputBusy) return;
+        IntPtr fg = Win32.GetForegroundWindow();
+        if (fg != IntPtr.Zero)
+        {
+            Win32.GetWindowThreadProcessId(fg, out uint pid);
+            if (pid != (uint)Environment.ProcessId) _inputTarget = fg;
+        }
+        IntPtr target = _inputTarget;
+        _inputBusy = true;
+        // Asking another program's IME can wait a moment when that program is busy: not on the UI thread.
+        _ = Task.Run(() => InputSource.Read(target)).ContinueWith(t =>
+        {
+            _inputBusy = false;
+            if (t.Status != TaskStatus.RanToCompletion) return;
+            var state = t.Result;
+            InputText.Text = state.Text;
+            InputButton.ToolTip = (string.IsNullOrEmpty(state.Name) ? "Input method" : state.Name) + (state.CanSwitchMode ? Environment.NewLine + "Click to switch between native and letters" : Environment.NewLine + "Click for keyboard settings");
+            _inputCanSwitch = state.CanSwitchMode;
+        }, TaskScheduler.FromCurrentSynchronizationContext());
+    }
+
+    private void Input_Click(object sender, RoutedEventArgs e)
+    {
+        if (_inputCanSwitch && _inputTarget != IntPtr.Zero)
+        {
+            IntPtr target = _inputTarget;
+            _ = Task.Run(() => InputSource.ToggleMode(target)).ContinueWith(_ => RefreshInputSource(), TaskScheduler.FromCurrentSynchronizationContext());
+        }
+        else Launch.Settings("regionlanguage");
+    }
+
     private void Disks_Click(object sender, RoutedEventArgs e) => ToggleBarPopup(DisksButton, () => new DisksPopup());
     private void Brightness_Click(object sender, RoutedEventArgs e) => ToggleBarPopup(BrightnessButton, () => new BrightnessPopup());
     private void Notifications_Click(object sender, RoutedEventArgs e) => ToggleBarPopup(NotificationsButton, () => new NotificationsPopup());

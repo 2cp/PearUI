@@ -403,6 +403,8 @@
                             <CheckBox x:Name="CustomNotifications" Content="Show notifications in PearUI instead of Windows' pop-ups" Margin="22,4,0,0"/>
                             <CheckBox x:Name="NotificationSonoma" Content="Modern banner style (like current macOS: rounder, translucent, no time)" Margin="22,4,0,0"/>
                             <Separator/>
+                            <CheckBox x:Name="MenuBarShowInputSource" Content="Input method (中 / 英 / EN: the language and mode of the keyboard in use)"/>
+                            <Separator/>
                             <CheckBox x:Name="MenuBarShowDisks" Content="Disks (how full each drive is)"/>
                             <Separator/>
                             <CheckBox x:Name="MenuBarShowBrightness" Content="Brightness (when the screen supports it)"/>

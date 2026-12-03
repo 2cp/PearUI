@@ -135,6 +135,7 @@ public partial class SettingsWindow : Shell.OverlayWindow
         CustomNotifications.IsChecked = S.CustomNotifications;
         NotificationSonoma.IsChecked = !string.Equals(S.NotificationStyle, "BigSur", StringComparison.OrdinalIgnoreCase);
         MenuBarShowDisks.IsChecked = S.MenuBarShowDisks;
+        MenuBarShowInputSource.IsChecked = S.MenuBarShowInputSource;
         MenuBarShowBrightness.IsChecked = S.MenuBarShowBrightness;
         MenuBarShowPrivacy.IsChecked = S.MenuBarShowPrivacy;
         MacIconsEnabledBox.IsChecked = S.MacIconsEnabled;
@@ -225,6 +226,7 @@ public partial class SettingsWindow : Shell.OverlayWindow
         Bool(CustomNotifications, v => S.CustomNotifications = v);
         Bool(NotificationSonoma, v => S.NotificationStyle = v ? "Sonoma" : "BigSur");
         Bool(MenuBarShowDisks, v => S.MenuBarShowDisks = v);
+        Bool(MenuBarShowInputSource, v => S.MenuBarShowInputSource = v);
         Bool(MenuBarShowBrightness, v => S.MenuBarShowBrightness = v);
         Bool(MenuBarShowPrivacy, v => S.MenuBarShowPrivacy = v);
         IconStyleBox.SelectionChanged += async (_, _) =>

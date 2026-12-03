@@ -36,6 +36,7 @@ public partial class MenuBarWindow
             new("bluetooth", BluetoothButton, "Bluetooth", "", () => Bluetooth_Click(BluetoothButton, null)),
             new("volume", VolumeButton, "Sound", "", () => Volume_Click(VolumeButton, null)),
             new("notifications", NotificationsButton, "Notifications", "", () => Notifications_Click(NotificationsButton, null)),
+            new("input", InputButton, "Input method", "", () => Input_Click(InputButton, null)),
             new("search", SearchButton, "Search", "", () => Search_Click(SearchButton, null)),
             new("controlcenter", ControlCenterButton, "Control Center", "", () => ControlCenter_Click(ControlCenterButton, null)),
         };
