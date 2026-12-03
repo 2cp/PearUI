@@ -148,13 +148,17 @@ public static class ShellIcons
         {
             if (icon is not BitmapSource bs) return icon;
             int s = Math.Max(bs.PixelWidth, bs.PixelHeight);
+            bool dark = PearUI.Themes.ThemeManager.IsDark;
+            if (dark && IsBlackGlyph(bs)) bs = WhiteOut(bs);   // a black logo would vanish on a dark tile
             double tile = s * IconFill, off = (s - tile) / 2, r = tile * 0.225;
             var dv = new DrawingVisual();
             using (var dc = dv.RenderOpen())
             {
-                var fill = new LinearGradientBrush(Color.FromRgb(0xFF, 0xFF, 0xFF), Color.FromRgb(0xDD, 0xDF, 0xE6), 90);
+                var fill = dark
+                    ? new LinearGradientBrush(Color.FromRgb(0x3E, 0x3F, 0x46), Color.FromRgb(0x1E, 0x1F, 0x24), 90)
+                    : new LinearGradientBrush(Color.FromRgb(0xFF, 0xFF, 0xFF), Color.FromRgb(0xDD, 0xDF, 0xE6), 90);
                 fill.Freeze();
-                var edge = new Pen(new SolidColorBrush(Color.FromArgb(60, 0, 0, 0)), Math.Max(1, s / 128.0));
+                var edge = new Pen(new SolidColorBrush(dark ? Color.FromArgb(40, 255, 255, 255) : Color.FromArgb(60, 0, 0, 0)), Math.Max(1, s / 128.0));
                 edge.Freeze();
                 dc.DrawRoundedRectangle(fill, edge, new Rect(off, off, tile, tile), r, r);
                 double inner = tile * 0.68;
@@ -361,6 +365,45 @@ public static class ShellIcons
         }
         else if (img != null) img = BigSur(parsingName, img);
         return img;
+    }
+
+    /// <summary>True when the visible pixels of an icon are (nearly) all dark: a black logo with no background.</summary>
+    private static bool IsBlackGlyph(BitmapSource bs)
+    {
+        try
+        {
+            var conv = new FormatConvertedBitmap(bs, PixelFormats.Bgra32, null, 0);
+            int w = conv.PixelWidth, h = conv.PixelHeight, stride = w * 4;
+            var px = new byte[stride * h];
+            conv.CopyPixels(px, stride, 0);
+            long visible = 0, dark = 0, transparent = 0;
+            for (int i = 0; i < px.Length; i += 4)
+            {
+                if (px[i + 3] < 40) { transparent++; continue; }
+                visible++;
+                if (px[i] < 70 && px[i + 1] < 70 && px[i + 2] < 70) dark++;
+            }
+            // Mostly dark, and it has a see-through background (a dark photo-like icon that fills the square is left alone).
+            return visible > 0 && dark > visible * 0.9 && transparent > (long)w * h / 5;
+        }
+        catch { return false; }
+    }
+
+    /// <summary>The same shape in white, keeping its transparency (for a black logo shown on a dark tile).</summary>
+    private static BitmapSource WhiteOut(BitmapSource bs)
+    {
+        try
+        {
+            var conv = new FormatConvertedBitmap(bs, PixelFormats.Pbgra32, null, 0);
+            int w = conv.PixelWidth, h = conv.PixelHeight, stride = w * 4;
+            var px = new byte[stride * h];
+            conv.CopyPixels(px, stride, 0);
+            for (int i = 0; i < px.Length; i += 4) { px[i] = px[i + 1] = px[i + 2] = px[i + 3]; }   // premultiplied white = alpha
+            var res = BitmapSource.Create(w, h, 96, 96, PixelFormats.Pbgra32, null, px, stride);
+            res.Freeze();
+            return res;
+        }
+        catch { return bs; }
     }
 
     /// <summary>True when the visible pixels of an icon are (nearly) all white: a logo with no background.</summary>

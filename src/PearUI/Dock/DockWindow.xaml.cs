@@ -184,11 +184,25 @@ public partial class DockWindow : OverlayWindow
         _backdrop?.Close();
     }
 
+    private bool _tilesDark = ThemeManager.IsDark;   // the theme the icon tiles were last drawn for
+
     private void OnThemeChanged() => Dispatcher.BeginInvoke(() =>
     {
         foreach (var v in _views.Values)
         {
             v.Dot?.SetResourceReference(Shape.FillProperty, "Brush.DockIndicator");
+        }
+        // Icon tiles are drawn dark in the dark theme (and light in the light one): redraw them.
+        if (_tilesDark == ThemeManager.IsDark) return;
+        _tilesDark = ThemeManager.IsDark;
+        ShellIcons.InvalidateAll();
+        foreach (var i in _items)
+        {
+            if (i.View?.Image == null) continue;
+            if (i.Kind == Kind.AllApps) i.View.Image.Source = AllAppsPicture();
+            else if (i.Kind == Kind.Trash) LoadIconAsync(i.View.Image, TrashParsingName, useCache: false);
+            else if (i.IconSource != null && i.Kind is Kind.App or Kind.Downloads)
+                LoadIconAsync(i.View.Image, AppCatalog.Instance.IconFor(i.IconSource));
         }
     });
 
