@@ -132,6 +132,7 @@ public partial class SettingsWindow : Shell.OverlayWindow
         ClipboardImagesBox.IsChecked = S.ClipboardImages;
         MenuBarShowNotifications.IsChecked = S.MenuBarShowNotifications;
         CustomNotifications.IsChecked = S.CustomNotifications;
+        NotificationSonoma.IsChecked = !string.Equals(S.NotificationStyle, "BigSur", StringComparison.OrdinalIgnoreCase);
         MenuBarShowDisks.IsChecked = S.MenuBarShowDisks;
         MenuBarShowBrightness.IsChecked = S.MenuBarShowBrightness;
         MenuBarShowPrivacy.IsChecked = S.MenuBarShowPrivacy;
@@ -219,6 +220,7 @@ public partial class SettingsWindow : Shell.OverlayWindow
         Bool(ClipboardImagesBox, v => S.ClipboardImages = v);
         Bool(MenuBarShowNotifications, v => S.MenuBarShowNotifications = v);
         Bool(CustomNotifications, v => S.CustomNotifications = v);
+        Bool(NotificationSonoma, v => S.NotificationStyle = v ? "Sonoma" : "BigSur");
         Bool(MenuBarShowDisks, v => S.MenuBarShowDisks = v);
         Bool(MenuBarShowBrightness, v => S.MenuBarShowBrightness = v);
         Bool(MenuBarShowPrivacy, v => S.MenuBarShowPrivacy = v);
