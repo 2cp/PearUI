@@ -155,6 +155,11 @@ public class AppSettings
 
     // Desktop: Stage Manager & Hot Corners
     public bool StageManager { get; set; }
+    /// <summary>
+    /// The Stage Manager strip slides in only when the pointer is pushed against the left edge of the screen. When off, it also stays
+    /// visible whenever the window in front does not reach the strip (on the empty desktop, or while a menu such as the pear menu is open).
+    /// </summary>
+    public bool StageStripOnlyAtEdge { get; set; } = true;
     public string HotCornerTopLeft { get; set; } = "None";
     public string HotCornerTopRight { get; set; } = "None";
     public string HotCornerBottomLeft { get; set; } = "Mission Control";

@@ -237,6 +237,7 @@
                             <CheckBox x:Name="StageManagerEnabled" Content="Stage Manager"/>
                             <TextBlock Style="{StaticResource Hint}"
                                        Text="Keeps the app you're using in the center. Other recent apps are tucked into a strip of live thumbnails on the left; click one to switch. Primary display only."/>
+                            <CheckBox x:Name="StageStripOnlyAtEdge" Content="Show the strip only when the pointer is at the left edge" Margin="22,4,0,0"/>
                         </StackPanel>
                     </Border>
 
