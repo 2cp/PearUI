@@ -516,7 +516,13 @@ public partial class MenuBarWindow : OverlayWindow
         _popup = popup;
         _popupOwner = owner;
         var pt = AnchorPoint(owner);
-        popup.ShowAt((int)pt.X - 2, (int)pt.Y + 4);
+        // A clock in the middle of the bar opens its calendar centred under it; anywhere else a popup starts at its button's left edge.
+        if (owner == ClockButton && CenterHost.Child == ClockButton && PresentationSource.FromVisual(owner) != null)
+        {
+            var middle = owner.PointToScreen(new Point(owner.ActualWidth / 2, 0));
+            popup.ShowAt((int)middle.X, (int)pt.Y + 4, centered: true);
+        }
+        else popup.ShowAt((int)pt.X - 2, (int)pt.Y + 4);
     }
 
     /// <summary>The background-apps arrow turns to point down while its popup is open, and back up when it closes.</summary>
