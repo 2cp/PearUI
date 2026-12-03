@@ -82,6 +82,7 @@ struct Lights
     int   minW;        // narrowest the window has been since it last settled (px)
     bool  noTransitions; // Windows' maximise/minimise animation is switched off for this window (see Reposition)
     int   barH;        // height (px) of the app's own title bar, measured from the screen; 0 = not measured yet
+    int   capH;        // visible height (px) of a title bar Windows draws (kind 1), from the window's geometry: shorter when maximised
     bool  sysStripped; // WS_SYSMENU was taken off this window so Windows draws no buttons of its own (restored when we let go)
     int   kind;        // 0 = not decided, 1 = Windows draws the title bar buttons (we take them away), 2 = the app draws its own (we cover them)
     bool  windowsFrame; // Explorer and Store frames have system caption cells inside custom title bars
@@ -356,13 +357,21 @@ Layout LayoutFor(const Lights* L)
         int coverW = (int)((L->btnW > 0 ? L->btnW : RightW) * m.s + 0.5f);
         if ((!m.right || L->windowsFrame) && L->captionW > coverW) coverW = L->captionW;
         m.w = m.cover ? coverW + L->extra : (int)(RightW * m.s + 0.5f);
-        m.h = (m.cover && m.right && L->barH > 0) ? L->barH : full;
+        // As tall as the real bar, so the dots are centred in it on every app, DPI and window state. The strip starts 1 pixel down,
+        // under the window's top border.
+        m.h = full;
+        if (m.cover && L->barH > 0) m.h = L->barH;
+        else if (L->kind == 1 && L->capH > 1) m.h = L->capH - 1;
+        else if (L->kind == 2 && L->barH > 0) m.h = L->barH;
         if (m.cover && (!m.right || L->windowsFrame) && L->captionH > m.h) m.h = L->captionH;
         m.firstX = m.right ? m.w - (RightMargin + Dot * 3 + Gap * 2) * m.s : PadX * m.s;
     }
     else
     {
-        m.w = (int)(LeftW * m.s + 0.5f); m.h = (int)(BarH * m.s + 0.5f);
+        m.w = (int)(LeftW * m.s + 0.5f);
+        m.h = (L->kind == 1 && L->capH > 0) ? L->capH
+            : (L->kind == 2 && L->barH > 0) ? L->barH
+            : (int)(BarH * m.s + 0.5f);
         m.firstX = PadX * m.s;
     }
     m.cy = m.h / 2.0f;
@@ -706,6 +715,18 @@ void Reposition(Lights* L, bool resample = false)
         L->captionH = bounds.bottom > bounds.top ? bounds.bottom - fb.top - 1 : 0;
     }
 
+    // A title bar Windows draws: its visible height is exact from the geometry (the client area starts right under it). A maximised
+    // window's bar is shorter than a restored one's (part of the frame is off the screen), and it differs with DPI and theme, so it is
+    // read every time rather than assumed.
+    if (L->kind == 1)
+    {
+        POINT origin = { 0, 0 };
+        ClientToScreen(L->owner, &origin);
+        float sc1 = (float)GetDpiForWindow(L->owner) / 96.0f;
+        int cap = origin.y - fb.top, hi = (int)(48 * sc1);
+        L->capH = cap < 0 ? 0 : (cap > hi ? hi : cap);
+    }
+
     Layout m = LayoutFor(L);
     // Windows animates maximise and restore, and nothing tells us where the window is during it, so the strip that covers the
     // app's own buttons could only jump ahead of the window or stay behind (the Windows buttons showed for a moment). With the
@@ -740,10 +761,21 @@ void Reposition(Lights* L, bool resample = false)
     }
     int x = m.right ? fb.right - m.w : fb.left + (m.cover ? 0 : 1);
     int y = fb.top + (m.replace ? 1 : 0);
-    if (m.cover && (resample || m.right != L->right))
+    // An app that draws its own bar is measured on screen, whatever the layout: on the left too the strip has to be as tall as the bar,
+    // or the dots sit below its middle (a compact bar such as Discord's is only ~22 DIPs). The look is next to the app's own buttons:
+    // inside the strip's inner edge when it covers them, left of where they are when the strip is on the other side.
+    if ((m.cover || L->kind == 2) && (resample || m.right != L->right || !L->barH))
     {
-        SampleTitleBar(L, m.right ? x : x + m.w, y, m.s, m.right);
+        if (m.cover) SampleTitleBar(L, m.right ? x : x + m.w, y, m.s, m.right);
+        else SampleTitleBar(L, fb.right - (L->btnW > 0 ? (int)(L->btnW * m.s + 0.5f) : (int)(RightW * m.s + 0.5f)), fb.top + 1, m.s, true);
         m = LayoutFor(L);   // the bar's height may have just been measured
+    }
+    // Hardly any of the bar is on screen (its top is under something, or the window is mid-animation): dots there would hang over
+    // the app's content.
+    if (m.h < (int)(14 * m.s))
+    {
+        ShowWindow(L->overlay, SW_HIDE);
+        return;
     }
 
     Paint(L, x, y);
@@ -903,7 +935,7 @@ LRESULT CALLBACK OwnerProc(HWND h, UINT msg, WPARAM w, LPARAM l, UINT_PTR, DWORD
         Reposition(L);
         // The title bar now has other things behind it (a Mica title bar takes its colour from the wallpaper): sample it again
         // once the window stops moving.
-        if (L->overlay && LayoutFor(L).cover) SetTimer(L->overlay, TimerResample, 150, nullptr);
+        if (L->overlay && (LayoutFor(L).cover || L->kind == 2)) SetTimer(L->overlay, TimerResample, 150, nullptr);
         break;
     case WM_NCACTIVATE:
         // wParam says whether the window is becoming the active one. GetForegroundWindow() still names the old window at this

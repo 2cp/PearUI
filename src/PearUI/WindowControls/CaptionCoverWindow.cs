@@ -13,7 +13,7 @@ namespace PearUI.WindowControls;
 public sealed class CaptionCoverWindow : OverlayWindow
 {
     /// <summary>Standard Windows 11 caption buttons: 3 × 46 DIP wide, ~32 DIP tall.</summary>
-    private const double CoverW = 140, CoverH = 31;
+    private const double CoverW = 140;
     private const int CaptionButtonBounds = 5;
     private const long LayoutRtl = 0x00400000;
     private const int HitMinimize = 8, HitMaximize = 9, HitClose = 20;
@@ -30,12 +30,14 @@ public sealed class CaptionCoverWindow : OverlayWindow
     // The border rounds the outer corner to match the target window.
     private readonly System.Windows.Controls.Border _fill = new();
     private Color _color;
+    private bool _haveColour;
+    private IntPtr _lastTarget;
 
     public CaptionCoverWindow()
     {
         Title = "PearUI Caption Cover";
         Width = CoverW;
-        Height = CoverH;
+        Height = TitleBarMetrics.DefaultDip;
         Background = Brushes.Transparent;
         WrapContent = false;
         Content = _fill;
@@ -121,25 +123,44 @@ public sealed class CaptionCoverWindow : OverlayWindow
         return outside;
     }
 
-    /// <summary>Positions over the target's caption buttons and repaints with the sampled title-bar color.</summary>
-    public bool Cover(Win32.RECT frame, double scale, IntPtr target, bool right, Win32.RECT bounds, bool resetColor)
+    /// <summary>
+    /// Positions over the target's caption buttons, as tall as its title bar (<paramref name="barPx"/>, measured by
+    /// <see cref="TitleBarMetrics"/>), and repaints with the sampled title-bar color. Returns false when the title bar could not be read
+    /// because something else is in front of it (the Alt+Tab switcher, a menu): try again shortly.
+    /// </summary>
+    public bool Cover(Win32.RECT frame, double scale, IntPtr target, bool right, Win32.RECT bounds, int barPx)
     {
-        int w = (int)Math.Ceiling(CoverW * scale), h = (int)Math.Ceiling(CoverH * scale);
+        int w = (int)Math.Ceiling(CoverW * scale);
         int y = frame.Top + 1;
-        if (bounds.Width > 0)
+        int h = Math.Max(1, barPx - 1);   // from just under the window's top border down to the bottom of the bar, never into the app
+        if (bounds.Width > 0 && (!right || Win32.GetClass(target) is "ApplicationFrameWindow" or "CabinetWClass"))
         {
-            if (!right || Win32.GetClass(target) is "ApplicationFrameWindow" or "CabinetWClass")
-                w = Math.Max(w, right ? frame.Right - bounds.Left : bounds.Right - frame.Left);
+            w = Math.Max(w, right ? frame.Right - bounds.Left : bounds.Right - frame.Left);
             h = Math.Max(h, bounds.Bottom - y);
         }
         int x = right ? frame.Right - w : frame.Left;
 
-        // Sample just inside the cover's inner edge, where the actual title bar is still visible.
+        // The colour belongs to one window: another window is sampled afresh, never painted with the previous one's colour.
+        if (target != _lastTarget) { _lastTarget = target; _haveColour = false; }
+        // While a mouse button is down (dragging or resizing) the pixels underneath are in flux: keep the colour and just follow.
+        bool dragging = System.Windows.Forms.Control.MouseButtons != System.Windows.Forms.MouseButtons.None && _haveColour;
+
+        // Sample just inside the cover's inner edge, where the actual title bar is still visible, but only where the window really is
+        // on top: the Alt+Tab switcher would hand us its dimmed, blurred colour, and the cover would keep it.
         int inset = (int)(6 * scale);
-        int sx = right ? x - inset : x + w + inset, sy = y + (int)(4 * scale);
-        bool onTop = Win32.GetAncestor(WindowFromPoint(new Win32.POINT { X = sx, Y = sy }), 2 /*GA_ROOT*/) == target;
-        if (onTop && Sample(sx, sy) is Color color) _color = color;
-        else if (resetColor) _color = PearUI.Themes.ThemeManager.IsDark ? Color.FromRgb(32, 32, 32) : Color.FromRgb(243, 243, 243);
+        int sx = right ? x - inset : x + w + inset, sy = y + (int)Math.Min(4 * scale, h / 3.0);
+        bool onTop = dragging || Win32.GetAncestor(WindowFromPoint(new Win32.POINT { X = sx, Y = sy }), 2 /*GA_ROOT*/) == target;
+        if (!dragging && onTop && SampleBar(sx, y, h, scale, right) is Color color)
+        {
+            _color = color;
+            _haveColour = true;
+        }
+        // Nothing sampled for this window yet: a cover in some other colour would be a block of the wrong colour. Wait for the sample.
+        if (!_haveColour)
+        {
+            if (IsVisible) Hide();
+            return false;
+        }
         _fill.Background = new SolidColorBrush(_color);
         double radius = Win32.IsZoomed(target) ? 0 : 8;
         _fill.CornerRadius = new System.Windows.CornerRadius(right ? 0 : radius, right ? radius : 0, 0, 0);
@@ -147,6 +168,22 @@ public sealed class CaptionCoverWindow : OverlayWindow
         PlacePx(x, y, w, h);
         return onTop;
     }
+
+    /// <summary>
+    /// The bar's colour from several points (two columns, three rows in its upper part), the one most of them agree on: a single
+    /// pixel can land on a glyph, a tab edge or a 1-pixel highlight line and paint the whole cover in the wrong colour.
+    /// </summary>
+    private static Color? SampleBar(int x, int top, int barH, double scale, bool right)
+    {
+        var points = new List<Color>();
+        foreach (int dx in new[] { 0, (right ? -1 : 1) * (int)(14 * scale) })
+            foreach (double f in new[] { 0.2, 0.35, 0.5 })
+                if (Sample(x + dx, top + (int)(barH * f)) is Color c) points.Add(c);
+        if (points.Count == 0) return null;
+        static bool Near(Color a, Color b) => Math.Abs(a.R - b.R) + Math.Abs(a.G - b.G) + Math.Abs(a.B - b.B) <= 9;
+        return points.OrderByDescending(p => points.Count(q => Near(p, q))).First();
+    }
+
 
     private static Color? Sample(int x, int y)
     {

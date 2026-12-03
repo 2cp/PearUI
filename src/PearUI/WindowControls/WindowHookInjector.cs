@@ -303,6 +303,27 @@ public sealed class WindowHookInjector : IDisposable
         return ok;
     }
 
+    // Programs that never get window buttons, whatever the settings say: the capture overlay of Snipping Tool is not a window to control.
+    private static readonly HashSet<string> BuiltInExcluded = new(StringComparer.OrdinalIgnoreCase) { "snippingtool.exe", "screenclippinghost.exe" };
+
+    /// <summary>True for a program (file name, e.g. "snippingtool.exe") that is built-in excluded or listed in WindowControlsExcludedApps.</summary>
+    public static bool IsExcludedExe(string exeName)
+    {
+        if (string.IsNullOrEmpty(exeName)) return false;
+        if (BuiltInExcluded.Contains(exeName)) return true;
+        var excluded = SettingsStore.Current.WindowControlsExcludedApps;
+        return excluded != null && excluded.Any(e => string.Equals(e?.Trim(), exeName, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>Same check for a window, by its process.</summary>
+    public static bool IsExcludedWindow(IntPtr hwnd)
+    {
+        if (hwnd == IntPtr.Zero) return false;
+        Win32.GetWindowThreadProcessId(hwnd, out uint pid);
+        string path = pid == 0 ? null : Win32.GetProcessPath(pid);
+        return !string.IsNullOrEmpty(path) && IsExcludedExe(Path.GetFileName(path));
+    }
+
     private bool ProcessIsOrdinaryApp(uint pid, string exePath)
     {
         exePath ??= Win32.GetProcessPath(pid);
@@ -310,8 +331,7 @@ public sealed class WindowHookInjector : IDisposable
 
         string lower = exePath.ToLowerInvariant();
         string name = Path.GetFileName(lower);
-        var excluded = SettingsStore.Current.WindowControlsExcludedApps;
-        if (excluded != null && excluded.Any(e => string.Equals(e?.Trim(), name, StringComparison.OrdinalIgnoreCase))) return false;
+        if (IsExcludedExe(name)) return false;
         // Store launchers sit in the same folders as the games they start (Epic: "Epic Games\<Game>" and "Epic Games\Launcher") and carry
         // the same SDK files. The launcher itself is an app like any other.
         bool launcher = lower.Contains(@"\epic games\launcher\");
